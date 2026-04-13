@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Care_4_U | Login</title>
+    <style>
+        /* --- Internal CSS --- */
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #eef2f5; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        
+        .container { background: white; padding: 40px; border-radius: 10px; box-shadow: 0 8px 20px rgba(0,0,0,0.1); width: 100%; max-width: 380px; }
+        h2 { text-align: center; color: #0056b3; margin-bottom: 25px; }
+        
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; color: #555; font-weight: 500; }
+        input, select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; font-size: 14px; }
+        
+        button { width: 100%; padding: 12px; background-color: #0056b3; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; font-weight: bold; margin-top: 15px; transition: background 0.3s; }
+        button:hover { background-color: #004494; }
+        
+        .link { text-align: center; margin-top: 15px; font-size: 14px; }
+        .link a { color: #0056b3; text-decoration: none; }
+        
+        .message { margin-top: 15px; text-align: center; font-size: 14px; display: none; }
+        .error { color: red; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>Welcome Back</h2>
+        <form id="loginForm">
+            <div class="form-group">
+                <label>Role</label>
+                <select id="role">
+                    <option value="patient">Patient</option>
+                    <option value="doctor">Doctor</option>
+                    <option value="admin">Admin</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Email Address</label>
+                <input type="email" id="email" placeholder="Enter your email" required>
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="password" placeholder="Enter your password" required>
+            </div>
+            
+            <button type="submit">Login</button>
+            
+            <div id="msg" class="message"></div>
+        </form>
+        
+        <div class="link">
+            New Patient? <a href="signup.html">Create an account</a>
+        </div>
+        <div class="link" style="margin-top: 5px;">
+             <a href="index.html">← Back to Home</a>
+        </div>
+    </div>
+
+    <script>
+        // --- Internal JS ---
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const msg = document.getElementById('msg');
+            msg.style.display = 'block';
+            msg.textContent = 'Verifying...';
+            msg.className = 'message';
+
+            const role = document.getElementById('role').value;
+            const data = {
+                role: role,
+                email: document.getElementById('email').value,
+                password: document.getElementById('password').value
+            };
+
+            try {
+                // Sending data to backend
+                const response = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    // Save user info briefly in Session (for demo)
+                    localStorage.setItem('userEmail', data.email);
+                    localStorage.setItem('userRole', role);
+                    
+                    // Redirect based on Role
+                    if (role === 'patient') window.location.href = 'patient.html';
+                    else if (role === 'doctor') window.location.href = 'doctor.html';
+                    else if (role === 'admin') window.location.href = 'admin.html';
+                } else {
+                    msg.textContent = result.message || 'Invalid Credentials';
+                    msg.className = 'message error';
+                }
+            } catch (error) {
+                msg.textContent = 'Server Error. Try again.';
+                msg.className = 'message error';
+            }
+        });
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patient Dashboard | Care_4_U</title>
+    <style>
+        body { margin: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f8fb; }
+        .navbar { background-color: #0056b3; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; color: white; }
+        .container { max-width: 900px; margin: 30px auto; padding: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+        .card { background: white; padding: 25px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        h2 { color: #0056b3; border-bottom: 2px solid #eee; padding-bottom: 10px; margin-top: 0; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; color: #555; }
+        input, select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; }
+        button.btn-primary { width: 100%; padding: 12px; background-color: #28a745; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; margin-top: 10px; }
+        .appt-list { list-style: none; padding: 0; }
+        .appt-item { border-bottom: 1px solid #eee; padding: 12px 0; display: flex; justify-content: space-between; align-items: center; }
+        .status { font-size: 11px; padding: 4px 10px; border-radius: 12px; background: #e8f5e9; color: #2e7d32; font-weight: bold; }
+        @media (max-width: 768px) { .container { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div style="font-weight:bold;">Care_4_U | Patient Portal</div>
+        <div>Welcome, <span id="userDisplay">User</span> <button onclick="logout()" style="background:none; border:none; color:white; cursor:pointer; text-decoration:underline; margin-left:10px;">Logout</button></div>
+    </nav>
+
+    <div class="container">
+        <div class="card">
+            <h2>Book Appointment</h2>
+            <form id="bookingForm">
+                <div class="form-group">
+                    <label>Select Specialist</label>
+                    <select id="doctorSelect" required onchange="generateSlots()">
+                        <option value="" disabled selected>Loading doctors...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Date</label>
+                    <input type="date" id="date" required>
+                </div>
+                <div class="form-group">
+                    <label>Available 30-Min Slot</label>
+                    <select id="slotSelect" required>
+                        <option value="" disabled selected>Select a doctor first</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Phone (for SMS)</label>
+                    <input type="tel" id="phone" placeholder="+1234567890" required>
+                </div>
+                <button type="submit" class="btn-primary">Confirm Booking</button>
+                <p id="msg" style="text-align:center; font-weight:bold; color:green;"></p>
+            </form>
+        </div>
+
+        <div class="card">
+            <h2>History</h2>
+            <ul class="appt-list" id="historyList">Loading history...</ul>
+        </div>
+    </div>
+
+    <script>
+        let allDoctors = [];
+        // 1. IMPROVED AUTH GUARD
+        const userEmail = localStorage.getItem('userEmail');
+        
+        if(!userEmail) {
+            window.location.href = 'login.html';
+        }
+        document.getElementById('userDisplay').textContent = userEmail;
+
+        async function fetchDoctors() {
+            try {
+                const res = await fetch('/api/doctors');
+                if (!res.ok) throw new Error("Failed to load");
+                
+                allDoctors = await res.json();
+                const select = document.getElementById('doctorSelect');
+                
+                if(!Array.isArray(allDoctors) || allDoctors.length === 0) {
+                     select.innerHTML = '<option value="" disabled selected>No doctors available</option>';
+                     return;
+                }
+                
+                // Populate Dropdown
+                select.innerHTML = '<option value="" disabled selected>Select a Doctor</option>' + 
+                    allDoctors.map(d => `<option value="${d.name}">${d.name} (${d.specialization})</option>`).join('');
+            } catch(e) { 
+                console.error("Docs load failed", e); 
+                document.getElementById('doctorSelect').innerHTML = '<option>Error loading doctors</option>';
+            }
+        }
+
+        // 2. SAFER SLOT GENERATION
+        function generateSlots() {
+            const docName = document.getElementById('doctorSelect').value;
+            const doctor = allDoctors.find(d => d.name === docName);
+            const slotSelect = document.getElementById('slotSelect');
+            slotSelect.innerHTML = '';
+
+            // Safety check: ensure doctor and start time exist
+            if (!doctor || !doctor.startTime) {
+                const opt = document.createElement('option');
+                opt.text = "Slots unavailable";
+                slotSelect.add(opt);
+                return;
+            }
+
+            // Create date objects for today just to calculate time
+            let current = new Date(`2023-01-01T${doctor.startTime}:00`);
+            const end = new Date(`2023-01-01T${doctor.endTime || '17:00'}:00`);
+
+            while (current < end) {
+                const timeStr = current.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                const option = document.createElement('option');
+                option.value = timeStr;
+                option.textContent = timeStr;
+                slotSelect.appendChild(option);
+                current.setMinutes(current.getMinutes() + 30);
+            }
+        }
+
+        document.getElementById('bookingForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const data = {
+                patientName: userEmail,
+                doctorName: document.getElementById('doctorSelect').value,
+                date: document.getElementById('date').value,
+                time: document.getElementById('slotSelect').value,
+                phone: document.getElementById('phone').value
+            };
+            
+            try {
+                const res = await fetch('/api/book-appointment', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(data)
+                });
+                const result = await res.json();
+                if(result.success) {
+                    document.getElementById('msg').innerText = "Booking Confirmed!";
+                    loadHistory();
+                    setTimeout(() => document.getElementById('msg').innerText = "", 3000);
+                    document.getElementById('bookingForm').reset();
+                } else {
+                    alert("Booking Failed: " + (result.message || "Unknown Error"));
+                }
+            } catch(err) {
+                alert("Network Error: Is the backend running?");
+            }
+        });
+
+        async function loadHistory() {
+            try {
+                const res = await fetch('/api/appointments');
+                if(!res.ok) throw new Error("Error");
+                
+                const data = await res.json();
+                
+                // Filter checks for Array to prevent crashes
+                const myData = Array.isArray(data) ? data.filter(a => a.PatientName === userEmail) : [];
+                
+                document.getElementById('historyList').innerHTML = myData.map(a => `
+                    <li class="appt-item">
+                        <div><b>${a.DoctorName}</b><br><small>${a.Date} at ${a.Time}</small></div>
+                        <span class="status">Confirmed</span>
+                    </li>
+                `).join('') || '<li>No booking history found.</li>';
+            } catch(e) {
+                document.getElementById('historyList').innerText = "Failed to load history.";
+            }
+        }
+
+        fetchDoctors();
+        loadHistory();
+        function logout() { localStorage.clear(); window.location.href='login.html'; }
+    </script>
+</body>
+</html>

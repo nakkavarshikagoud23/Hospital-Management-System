@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doctor Portal | Care_4_U</title>
+    <style>
+        body { margin: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f8fb; }
+        .navbar { background-color: #0056b3; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; color: white; }
+        .container { max-width: 800px; margin: 40px auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        h2 { color: #333; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { text-align: left; padding: 12px; border-bottom: 1px solid #ddd; }
+        th { background-color: #f8f9fa; color: #555; }
+        tr:hover { background-color: #f1f1f1; }
+        .tag { background: #e8f5e9; color: #2e7d32; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+        
+        .btn-refresh { background-color: #0056b3; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; float: right; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div style="font-weight: bold; font-size: 20px;">Care_4_U | Doctor Portal</div>
+        <button onclick="logout()" style="background:transparent; border:1px solid white; color:white; padding:5px 10px; border-radius:4px; cursor:pointer;">Logout</button>
+    </nav>
+
+    <div class="container">
+        <button class="btn-refresh" onclick="loadSchedule()">Refresh List</button>
+        <h2>Upcoming Appointments</h2>
+        
+        <table id="scheduleTable">
+            <thead>
+                <tr>
+                    <th>Patient Name</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+                <tr><td colspan="4">Loading...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        const userEmail = localStorage.getItem('userEmail');
+        if(!userEmail) window.location.href = 'login.html';
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = 'index.html';
+        }
+
+        async function loadSchedule() {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '<tr><td colspan="4">Loading updates...</td></tr>';
+            
+            try {
+                // Fetch all appointments
+                const res = await fetch('/api/appointments');
+                const allAppts = await res.json();
+
+                // Logic: In a real app, we filter by the logged-in Doctor's ID. 
+                // Here, we simulate by showing all appointments that match any "Dr." string or just show all for demo.
+                // Let's show all for the prototype visualization.
+                
+                tbody.innerHTML = '';
+                
+                if (allAppts.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4">No appointments scheduled.</td></tr>';
+                    return;
+                }
+
+                allAppts.forEach(appt => {
+                    const row = `
+                        <tr>
+                            <td>${appt.PatientName}</td>
+                            <td>${appt.Date}</td>
+                            <td><span class="tag">${appt.Status || 'Scheduled'}</span></td>
+                            <td><button onclick="alert('Viewing patient details...')" style="cursor:pointer; color:#0056b3; background:none; border:none; text-decoration:underline;">View Details</button></td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                });
+
+            } catch (err) {
+                tbody.innerHTML = '<tr><td colspan="4" style="color:red">Failed to load data.</td></tr>';
+            }
+        }
+
+        loadSchedule();
+    </script>
+</body>
+</html>

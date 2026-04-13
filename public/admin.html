@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel | Care_4_U</title>
+    <style>
+        body { margin: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #343a40; color: #f8f9fa; }
+        .navbar { background-color: #212529; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #495057; }
+        .btn-logout { background: #dc3545; color: white; border: none; padding: 5px 15px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        
+        .main-content { padding: 40px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 20px; }
+        
+        .panel { background: #495057; padding: 25px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+        .panel h3 { margin-top: 0; color: #17a2b8; border-bottom: 1px solid #6c757d; padding-bottom: 10px; margin-bottom: 20px; }
+        
+        label { display: block; margin-bottom: 5px; font-size: 14px; color: #ced4da; }
+        input, select { width: 100%; padding: 10px; margin-bottom: 15px; background: #343a40; border: 1px solid #6c757d; color: white; border-radius: 4px; box-sizing: border-box; }
+        
+        button.btn-add { width: 100%; background-color: #17a2b8; color: white; padding: 12px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 16px; transition: 0.2s; }
+        button.btn-add:hover { background-color: #138496; }
+        
+        .list-container { max-height: 400px; overflow-y: auto; background: #343a40; border-radius: 4px; border: 1px solid #6c757d; }
+        .item { padding: 12px; border-bottom: 1px solid #495057; font-size: 13px; display: flex; flex-direction: column; gap: 4px; }
+        .item-header { display: flex; justify-content: space-between; font-weight: bold; color: #fff; }
+        .item-sub { color: #adb5bd; font-family: monospace; }
+        .status-badge { font-size: 10px; background: #28a745; color: white; padding: 2px 6px; border-radius: 10px; }
+        .error-text { color: #ff6b6b; padding: 15px; text-align: center; font-size: 14px; }
+        .empty-text { color: #6c757d; padding: 15px; text-align: center; font-style: italic; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div style="font-size: 20px; font-weight: bold; display: flex; align-items: center; gap: 10px;">
+            <span style="color: #17a2b8;">Care_4_U</span> 
+            <span style="font-weight: 300; font-size: 16px; color: #6c757d;">|</span> 
+            <span>System Administrator</span>
+        </div>
+        <div>
+            <span id="adminEmailDisplay" style="font-size: 12px; margin-right: 10px; color: #ccc;"></span>
+            <button class="btn-logout" onclick="logout()">Logout</button>
+        </div>
+    </nav>
+
+    <div class="main-content">
+        <div class="grid">
+            <!-- Form Panel -->
+            <div class="panel">
+                <h3>Add New Doctor</h3>
+                <form id="addDocForm">
+                    <label>Doctor Name</label>
+                    <input type="text" id="docName" placeholder="e.g. Dr. John Doe" required>
+                    <label>Specialization</label>
+                    <input type="text" id="docSpec" placeholder="e.g. Cardiology" required>
+                    <div style="display: flex; gap: 10px;">
+                        <div style="flex: 1;">
+                            <label>Shift Start</label>
+                            <input type="time" id="startTime" value="09:00" required>
+                        </div>
+                        <div style="flex: 1;">
+                            <label>Shift End</label>
+                            <input type="time" id="endTime" value="17:00" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-add">Save Doctor</button>
+                </form>
+            </div>
+
+            <!-- Doctors Panel -->
+            <div class="panel">
+                <h3>Registered Doctors</h3>
+                <div class="list-container" id="doctorsContainer">
+                    <div class="empty-text">Loading doctors...</div>
+                </div>
+            </div>
+
+            <!-- Appointments Panel -->
+            <div class="panel">
+                <h3>Appointment Logs</h3>
+                <div class="list-container" id="logContainer">
+                    <div class="empty-text">Loading logs...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 1. IMPROVED AUTH GUARD
+        const userEmail = localStorage.getItem('userEmail');
+        const userRole = localStorage.getItem('userRole');
+
+        // Check if role is admin. If not, redirect.
+        if(!userRole || userRole !== 'admin') {
+             alert("Access Denied: Admins only.");
+             window.location.href = 'login.html';
+        }
+        document.getElementById('adminEmailDisplay').textContent = userEmail;
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = 'login.html';
+        }
+
+        // 2. ADD DOCTOR HANDLER
+        document.getElementById('addDocForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = e.target.querySelector('button');
+            btn.innerText = "Saving...";
+            btn.disabled = true;
+
+            const data = {
+                name: document.getElementById('docName').value,
+                specialization: document.getElementById('docSpec').value,
+                startTime: document.getElementById('startTime').value,
+                endTime: document.getElementById('endTime').value
+            };
+
+            try {
+                const res = await fetch('/api/doctors', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(data)
+                });
+                const result = await res.json();
+                
+                if(result.success) {
+                    alert("Success: Doctor added!");
+                    document.getElementById('addDocForm').reset();
+                    loadDoctors(); // Refresh list immediately
+                } else {
+                    throw new Error(result.message || "Database error");
+                }
+            } catch (err) { 
+                alert("Error: " + err.message); 
+            } finally {
+                btn.innerText = "Save Doctor";
+                btn.disabled = false;
+            }
+        });
+
+        // 3. LOAD DOCTORS
+        async function loadDoctors() {
+            const container = document.getElementById('doctorsContainer');
+            try {
+                const res = await fetch('/api/doctors');
+                // Handle non-JSON responses (server errors)
+                if (!res.ok) throw new Error(`Server Error (${res.status})`);
+                
+                const data = await res.json();
+                
+                if(!Array.isArray(data) || data.length === 0) {
+                    container.innerHTML = '<div class="empty-text">No doctors found.</div>';
+                    return;
+                }
+
+                container.innerHTML = data.map(doc => `
+                    <div class="item">
+                        <div class="item-header">
+                            <span>${doc.name}</span>
+                            <span class="status-badge">${doc.specialization}</span>
+                        </div>
+                        <div class="item-sub">Shift: ${doc.startTime || '09:00'} - ${doc.endTime || '17:00'}</div>
+                    </div>
+                `).join('');
+            } catch (err) {
+                container.innerHTML = `<div class="error-text">Failed to load: ${err.message}</div>`;
+            }
+        }
+
+        // 4. LOAD LOGS
+        async function loadLogs() {
+            const container = document.getElementById('logContainer');
+            try {
+                const res = await fetch('/api/appointments');
+                if (!res.ok) throw new Error(`Server Error (${res.status})`);
+
+                const data = await res.json();
+
+                if(!Array.isArray(data) || data.length === 0) {
+                    container.innerHTML = '<div class="empty-text">No records.</div>';
+                    return;
+                }
+                
+                // Sort recent first
+                data.sort((a, b) => new Date(b.Timestamp || 0) - new Date(a.Timestamp || 0));
+
+                container.innerHTML = data.map(item => `
+                    <div class="item">
+                        <div class="item-header">
+                            <span>${item.PatientName}</span>
+                            <span style="color: #17a2b8;">→ ${item.DoctorName}</span>
+                        </div>
+                        <div class="item-sub">
+                            Scheduled: ${item.Date} @ ${item.Time}<br>
+                            <small style="color: #6c757d;">Created: ${item.Timestamp ? new Date(item.Timestamp).toLocaleString() : 'N/A'}</small>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (err) {
+                container.innerHTML = `<div class="error-text">Fetch Error: ${err.message}</div>`;
+            }
+        }
+
+        // Initial Calls
+        loadDoctors();
+        loadLogs();
+        setInterval(loadLogs, 10000); // Auto-refresh logs
+    </script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Care_4_U | Home</title>
+    <style>
+        /* --- Internal CSS --- */
+        body { margin: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f8fb; color: #333; }
+        
+        /* Navbar */
+        .navbar { background-color: #0056b3; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; color: white; }
+        .logo { font-size: 24px; font-weight: bold; display: flex; align-items: center; }
+        .logo span { color: #82caff; margin-left: 5px; }
+        .nav-links a { color: white; text-decoration: none; margin-left: 20px; font-weight: 500; transition: color 0.3s; }
+        .nav-links a:hover { color: #d1e7ff; }
+        .btn-nav { background: white; color: #0056b3 !important; padding: 8px 15px; border-radius: 4px; }
+
+        /* Hero Section */
+        .hero { text-align: center; padding: 80px 20px; background: linear-gradient(135deg, #0056b3 0%, #004494 100%); color: white; }
+        .hero h1 { font-size: 48px; margin-bottom: 20px; }
+        .hero p { font-size: 18px; max-width: 600px; margin: 0 auto 30px; opacity: 0.9; }
+        .cta-button { background-color: #28a745; color: white; padding: 15px 30px; font-size: 18px; text-decoration: none; border-radius: 5px; font-weight: bold; transition: transform 0.2s; display: inline-block; }
+        .cta-button:hover { transform: scale(1.05); background-color: #218838; }
+
+        /* Features */
+        .features { display: flex; justify-content: center; gap: 30px; padding: 60px 20px; flex-wrap: wrap; }
+        .card { background: white; padding: 30px; border-radius: 10px; width: 300px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); text-align: center; }
+        .card h3 { color: #0056b3; margin-bottom: 15px; }
+        .card p { color: #666; line-height: 1.6; }
+        
+        /* Footer */
+        footer { background-color: #333; color: #aaa; text-align: center; padding: 20px; margin-top: auto; }
+    </style>
+</head>
+<body>
+
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="logo">Care_4_U <span>Hospitals</span></div>
+        <div class="nav-links">
+            <a href="index.html">Home</a>
+            <a href="login.html">Login</a>
+            <a href="signup.html" class="btn-nav">Sign Up</a>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <h1>Your Health, Our Priority</h1>
+        <p>Book appointments with top specialists instantly. Secure records via AWS DynamoDB and instant alerts via SNS.</p>
+        <a href="login.html" class="cta-button">Book an Appointment</a>
+    </section>
+
+    <!-- Features -->
+    <section class="features">
+        <div class="card">
+            <h3>Easy Scheduling</h3>
+            <p>Find the right doctor and book a slot that works for you in seconds.</p>
+        </div>
+        <div class="card">
+            <h3>Secure Records</h3>
+            <p>Your data is encrypted and stored securely using AWS Cloud infrastructure.</p>
+        </div>
+        <div class="card">
+            <h3>Instant Alerts</h3>
+            <p>Get SMS and Email reminders for your appointments via AWS SNS.</p>
+        </div>
+    </section>
+
+    <footer>
+        <p>&copy; 2024 Care_4_U Hospitals. Powered by AWS.</p>
+    </footer>
+
+</body>
+</html>

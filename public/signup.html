@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Care_4_U | Sign Up</title>
+    <style>
+        /* --- Internal CSS --- */
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #eef2f5; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        
+        .container { background: white; padding: 40px; border-radius: 10px; box-shadow: 0 8px 20px rgba(0,0,0,0.1); width: 100%; max-width: 400px; }
+        h2 { text-align: center; color: #0056b3; margin-bottom: 20px; }
+        
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; color: #555; font-weight: 500; }
+        input { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; font-size: 14px; }
+        input:focus { border-color: #0056b3; outline: none; }
+        
+        button { width: 100%; padding: 12px; background-color: #0056b3; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; font-weight: bold; margin-top: 10px; transition: background 0.3s; }
+        button:hover { background-color: #004494; }
+        
+        .link { text-align: center; margin-top: 15px; font-size: 14px; }
+        .link a { color: #0056b3; text-decoration: none; }
+        .link a:hover { text-decoration: underline; }
+
+        .message { margin-top: 15px; text-align: center; font-size: 14px; display: none; }
+        .success { color: green; }
+        .error { color: red; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>Create Account</h2>
+        <form id="signupForm">
+            <div class="form-group">
+                <label>Full Name</label>
+                <input type="text" id="name" placeholder="John Doe" required>
+            </div>
+            <div class="form-group">
+                <label>Email Address</label>
+                <input type="email" id="email" placeholder="john@example.com" required>
+            </div>
+            <div class="form-group">
+                <label>Phone (+CountryCode)</label>
+                <input type="text" id="phone" placeholder="+1234567890" required>
+                <small style="color: #888; font-size: 11px;">Required for SMS Alerts</small>
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="password" required>
+            </div>
+            
+            <button type="submit">Sign Up</button>
+            
+            <div id="msg" class="message"></div>
+        </form>
+        
+        <div class="link">
+            Already have an account? <a href="login.html">Login here</a>
+        </div>
+    </div>
+
+    <script>
+        // --- Internal JS ---
+        document.getElementById('signupForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const msg = document.getElementById('msg');
+            msg.style.display = 'block';
+            msg.textContent = 'Registering...';
+            msg.className = 'message';
+
+            const data = {
+                name: document.getElementById('name').value,
+                email: document.getElementById('email').value,
+                phone: document.getElementById('phone').value,
+                password: document.getElementById('password').value
+            };
+
+            try {
+                // Sending data to backend (server.js)
+                const response = await fetch('/api/signup', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    msg.textContent = 'Success! Redirecting to login...';
+                    msg.className = 'message success';
+                    setTimeout(() => window.location.href = 'login.html', 1500);
+                } else {
+                    msg.textContent = result.message || 'Registration failed';
+                    msg.className = 'message error';
+                }
+            } catch (error) {
+                msg.textContent = 'Server error. Please try again.';
+                msg.className = 'message error';
+            }
+        });
+    </script>
+
+</body>
+</html>
